@@ -1,0 +1,292 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+
+// ── Type detection from group name ────────────────────────
+const LIVE_KW = /\b(live|canal|tv|news|sport|deporte|entertainment|noticias|channel|cadena|tele|radio)\b/i;
+const MOVIE_KW = /\b(movie|pelicula|pelicul|film|vod|cine|cinema)\b/i;
+const SERIES_KW = /\b(serie|series|show|season|temporada|episode)\b/i;
+
+function detectType(group) {
+    if (SERIES_KW.test(group)) return 'series';
+    if (MOVIE_KW.test(group)) return 'movies';
+    if (LIVE_KW.test(group)) return 'live';
+    return 'other';
+}
+
+const TYPE_LABELS = {
+    live: 'Canales en Vivo',
+    movies: 'Películas',
+    series: 'Series y Shows',
+    other: 'Otros',
+};
+
+const TYPE_ICONS = {
+    live: '📺',
+    movies: '🎬',
+    series: '📺',
+    other: '📁',
+};
+
+// ── Icons ──────────────────────────────────────────────────
+function SearchIcon() {
+    return (
+        <svg className="search-icon" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+    );
+}
+
+function PlayIcon() {
+    return (
+        <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7L8 5z"/>
+        </svg>
+    );
+}
+
+function TvIcon({ size = 28 }) {
+    return (
+        <svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+        </svg>
+    );
+}
+
+// ── Modern Card (Netflix style) ────────────────────────────
+const ModernCard = React.memo(function ModernCard({ channel, onPlay, size = 'normal' }) {
+    const [imgError, setImgError] = useState(false);
+    const [isHovered, setIsHovered] = useState(false);
+
+    return (
+        <div 
+            className={`modern-card ${size}`}
+            onClick={() => onPlay(channel)}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            role="button" 
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onPlay(channel)}
+        >
+            <div className="card-poster">
+                {channel.logo && !imgError ? (
+                    <img
+                        src={channel.logo}
+                        alt={channel.name}
+                        onError={() => setImgError(true)}
+                        loading="lazy"
+                        decoding="async"
+                    />
+                ) : (
+                    <div className="card-poster-fallback">
+                        <TvIcon size={size === 'hero' ? 48 : 32} />
+                    </div>
+                )}
+                {isHovered && (
+                    <div className="card-hover-overlay">
+                        <div className="card-play-btn">
+                            <PlayIcon />
+                        </div>
+                        <div className="card-hover-info">
+                            <h3>{channel.name}</h3>
+                            {channel.group && <p className="card-category">{channel.group}</p>}
+                        </div>
+                    </div>
+                )}
+            </div>
+            <div className="card-title">{channel.name}</div>
+        </div>
+    );
+});
+
+// ── Horizontal Carousel ────────────────────────────────────
+const Carousel = React.memo(function Carousel({ title, items, onPlay, icon }) {
+    const scrollRef = useRef(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(true);
+
+    const checkScroll = () => {
+        const el = scrollRef.current;
+        if (!el) return;
+        setCanScrollLeft(el.scrollLeft > 10);
+        setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
+    };
+
+    useEffect(() => {
+        checkScroll();
+        const el = scrollRef.current;
+        if (el) el.addEventListener('scroll', checkScroll);
+        return () => el?.removeEventListener('scroll', checkScroll);
+    }, [items]);
+
+    const scroll = (dir) => {
+        const el = scrollRef.current;
+        if (!el) return;
+        const amount = el.clientWidth * 0.8;
+        el.scrollBy({ left: dir === 'left' ? -amount : amount, behavior: 'smooth' });
+    };
+
+    if (!items || items.length === 0) return null;
+
+    return (
+        <div className=\"carousel-section\">
+            <div className=\"carousel-header\">
+                <h2>{icon && <span className=\"carousel-icon\">{icon}</span>}{title}</h2>
+                <span className=\"carousel-count\">{items.length}</span>
+            </div>
+            <div className=\"carousel-container\">
+                {canScrollLeft && (
+                    <button className=\"carousel-nav left\" onClick={() => scroll('left')}>‹</button>
+                )}
+                <div className=\"carousel-track\" ref={scrollRef}>
+                    {items.map((ch) => (
+                        <ModernCard key={ch.url} channel={ch} onPlay={onPlay} />
+                    ))}
+                </div>
+                {canScrollRight && (
+                    <button className=\"carousel-nav right\" onClick={() => scroll('right')}>›</button>
+                )}
+            </div>
+        </div>
+    );
+});
+
+// ── Main component ─────────────────────────────────────────
+export default function CatalogView({ channels, playlist, onPlay }) {
+    const [search, setSearch] = useState('');
+    const [selectedType, setSelectedType] = useState(null);
+
+    // Reset pagination when filters change
+    useEffect(() => {
+        setPage(1);
+        if (gridRef.current) gridRef.current.scrollTop = 0;
+    }, [activeType, activeGroup, search]);
+
+    // Reset group when type changes
+    useEffect(() => {
+        setActiveGroup(ALL_GROUP);
+    }, [activeType]);
+
+    // Compute type counts
+    const typeCounts = useMemo(() => {
+        const counts = { all: channels.length, live: 0, movies: 0, series: 0, other: 0 };
+        for (const ch of channels) {
+            const t = detectType(ch.group);
+            counts[t] = (counts[t] || 0) + 1;
+        }
+        return counts;
+    }, [channels]);
+
+    // Channels filtered by type
+    const byType = useMemo(() => {
+        if (activeType === 'all') return channels;
+        return channels.filter((c) => detectType(c.group) === activeType);
+    }, [channels, activeType]);
+
+    // Groups within the active type
+    const groups = useMemo(() => {
+        const map = new Map();
+        for (const ch of byType) {
+            map.set(ch.group, (map.get(ch.group) || 0) + 1);
+        }
+        return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    }, [byType]);
+
+    // Final filtered list
+    const filtered = useMemo(() => {
+        let list = activeGroup === ALL_GROUP ? byType : byType.filter((c) => c.group === activeGroup);
+        if (search.trim()) {
+            const q = search.toLowerCase();
+            list = list.filter((c) => c.name.toLowerCase().includes(q));
+        }
+        return list;
+    }, [byType, activeGroup, search]);
+
+    const pageItems = filtered.slice(0, page * PAGE_SIZE);
+    const hasMore = page * PAGE_SIZE < filtered.length;
+
+    const availableTypes = ['all', 'live', 'movies', 'series', 'other'].filter(
+        (t) => t === 'all' || typeCounts[t] > 0
+    );
+
+    return (
+        <div className="catalog-view">
+            {/* Header */}
+            <div className="catalog-header">
+                <div className="catalog-header-left">
+                    <span className="catalog-title">{playlist?.name || 'Catálogo'}</span>
+                    <span className="catalog-count">{filtered.length.toLocaleString('es-ES')} resultados</span>
+                </div>
+                <div className="catalog-search">
+                    <SearchIcon />
+                    <input
+                        type="search"
+                        placeholder="Buscar…"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                </div>
+            </div>
+
+            {/* Type tabs */}
+            <div className="type-tabs">
+                {availableTypes.map((t) => (
+                    <button
+                        key={t}
+                        className={`type-tab ${activeType === t ? 'active' : ''}`}
+                        onClick={() => setActiveType(t)}
+                    >
+                        {TYPE_LABELS[t]}
+                        <span className="type-tab-count">{typeCounts[t]?.toLocaleString('es-ES')}</span>
+                    </button>
+                ))}
+            </div>
+
+            <div className="catalog-body">
+                {/* Group sidebar */}
+                <div className="group-sidebar">
+                    <button
+                        className={`group-btn ${activeGroup === ALL_GROUP ? 'active' : ''}`}
+                        onClick={() => setActiveGroup(ALL_GROUP)}
+                    >
+                        <span>Todos</span>
+                        <span className="group-count">{byType.length.toLocaleString('es-ES')}</span>
+                    </button>
+                    {groups.map(([name, count]) => (
+                        <button
+                            key={name}
+                            className={`group-btn ${activeGroup === name ? 'active' : ''}`}
+                            onClick={() => setActiveGroup(name)}
+                        >
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                            <span className="group-count">{count}</span>
+                        </button>
+                    ))}
+                </div>
+
+                {/* Grid */}
+                <div className="channel-grid-wrapper" ref={gridRef}>
+                    {filtered.length === 0 ? (
+                        <div className="no-results">
+                            <TvIcon size={40} />
+                            <span>{search ? 'Sin resultados para tu búsqueda.' : 'No hay contenido en esta categoría.'}</span>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="channel-grid">
+                                {pageItems.map((ch) => (
+                                    <ChannelCard key={ch.id} channel={ch} onPlay={onPlay} />
+                                ))}
+                            </div>
+                            {hasMore && (
+                                <div className="load-more-row">
+                                    <button className="btn-ghost load-more-btn" onClick={() => setPage((p) => p + 1)}>
+                                        Cargar más ({(filtered.length - page * PAGE_SIZE).toLocaleString('es-ES')} restantes)
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}

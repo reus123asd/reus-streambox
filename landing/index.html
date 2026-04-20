@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamBox — Tu reproductor IPTV definitivo</title>
+    <meta name="description"
+        content="StreamBox es un reproductor IPTV de escritorio gratuito para Windows. Carga tu lista M3U y disfruta de miles de canales, películas y series." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --primary: #4cc9f0;
+            --primary2: #3b9dbf;
+            --bg: #050a15;
+            --bg2: #09101f;
+            --bg3: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.08);
+            --text1: #ffffff;
+            --text2: rgba(255, 255, 255, 0.75);
+            --text3: rgba(255, 255, 255, 0.45);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text1);
+            overflow-x: hidden;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 48px;
+            background: rgba(5, 10, 21, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-logo svg {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text2);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text1);
+        }
+
+        .nav-cta {
+            background: var(--primary);
+            color: white;
+            padding: 10px 22px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .nav-cta:hover {
+            background: var(--primary2);
+            transform: translateY(-1px);
+        }
+
+        /* ── HERO ── */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 120px 48px 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(76, 201, 240, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            max-width: 1200px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(76, 201, 240, 0.15);
+            border: 1px solid rgba(76, 201, 240, 0.3);
+            color: #90e0ef;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            width: fit-content;
+        }
+
+        .hero-badge span {
+            width: 6px;
+            height: 6px;
+            background: #90e0ef;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1)
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.3)
+            }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.8rem, 5vw, 4.2rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -2px;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 .accent {
+            color: var(--primary);
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text2);
+            line-height: 1.7;
+            margin-bottom: 40px;
+            max-width: 480px;
+        }
+
+        .hero-btns {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--primary);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.2s;
+            box-shadow: 0 8px 32px rgba(76, 201, 240, 0.35);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary2);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(76, 201, 240, 0.45);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: transparent;
+            color: var(--text1);
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .hero-note {
+            margin-top: 20px;
+            font-size: 0.82rem;
+            color: var(--text3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hero-note svg {
+            color: #4ade80;
+        }
+
+        /* ── MOCKUP ── */
+        .hero-mockup {
+            position: relative;
+        }
+
+        .mockup-window {
+            background: var(--bg3);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .mockup-titlebar {
+            background: #1a1a22;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot.red {
+            background: #ff5f57;
+        }
+
+        .dot.yellow {
+            background: #febc2e;
+        }
+
+        .dot.green {
+            background: #28c840;
+        }
+
+        .mockup-content {
+            padding: 0;
+        }
+
+        .mockup-screen {
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #0d0d14 0%, #1a1a2e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mockup-screen::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .mockup-play-icon {
+            width: 64px;
+            height: 64px;
+            background: rgba(76, 201, 240, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 40px rgba(76, 201, 240, 0.5);
+        }
+
+        .mockup-play-icon svg {
+            color: white;
+            margin-left: 4px;
+        }
+
+        .mockup-title-text {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .mockup-bar {
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mock-progress {
+            flex: 1;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .mock-progress-fill {
+            height: 100%;
+            width: 45%;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .mock-time {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.6);
+            white-space: nowrap;
+        }
+
+        /* ── STATS ── */
+        .stats {
+            padding: 60px 48px;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stats-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 32px;
+            text-align: center;
+        }
+
+        .stat-num {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--primary);
+            letter-spacing: -1px;
+        }
+
+        .stat-label {
+            color: var(--text3);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        /* ── FEATURES ── */
+        .features {
+            padding: 100px 48px;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+
+        .section-tag {
+            display: inline-block;
+            background: rgba(76, 201, 240, 0.12);
+            color: #90e0ef;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .section-sub {
+            color: var(--text2);
+            font-size: 1.05rem;
+            margin-top: 12px;
+        }
+
+        .features-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            transition: border-color 0.3s, transform 0.2s;
+        }
+
+        .feature-card:hover {
+            border-color: rgba(76, 201, 240, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .feature-icon {
+            width: 52px;
+            height: 52px;
+            background: rgba(76, 201, 240, 0.12);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            color: #90e0ef;
+        }
+
+        .feature-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: var(--text2);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* ── REQUIREMENTS ── */
+        .requirements {
+            padding: 80px 48px;
+            background: var(--bg2);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .req-grid {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-top: 48px;
+        }
+
+        .req-box {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+        }
+
+        .req-box h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .req-box ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .req-box li {
+            color: var(--text2);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .req-box li::before {
+            content: '✓';
+            color: #4ade80;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .req-note {
+            max-width: 900px;
+            margin: 24px auto 0;
+            padding: 16px 20px;
+            background: rgba(76, 201, 240, 0.08);
+            border: 1px solid rgba(76, 201, 240, 0.2);
+            border-radius: 10px;
+            font-size: 0.88rem;
+            color: var(--text2);
+            line-height: 1.6;
+        }
+
+        .req-note strong {
+            color: #90e0ef;
+        }
+
+        /* ── DOWNLOAD ── */
+        .download {
+            padding: 120px 48px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .download::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(76, 201, 240, 0.1) 0%, transparent 70%);
+        }
+
+        .download-inner {
+            max-width: 700px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .download h2 {
+            font-size: clamp(2.2rem, 4vw, 3rem);
+            font-weight: 900;
+            letter-spacing: -1.5px;
+            margin-bottom: 16px;
+        }
+
+        .download p {
+            color: var(--text2);
+            font-size: 1.05rem;
+            line-height: 1.7;
+            margin-bottom: 40px;
+        }
+
+        .download-box {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 20px;
+        }
+
+        .download-info h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .download-info p {
+            font-size: 0.85rem;
+            color: var(--text3);
+            margin: 0;
+        }
+
+        .download-info .tags {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .tag.win {
+            background: rgba(0, 120, 212, 0.2);
+            color: #60a5fa;
+        }
+
+        .tag.free {
+            background: rgba(74, 222, 128, 0.15);
+            color: #4ade80;
+        }
+
+        .tag.v {
+            background: rgba(76, 201, 240, 0.15);
+            color: #90e0ef;
+        }
+
+        .download-btn-large {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--primary);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(76, 201, 240, 0.3);
+        }
+
+        .download-btn-large:hover {
+            background: var(--primary2);
+            transform: translateY(-1px);
+        }
+
+        .download-disclaimer {
+            font-size: 0.8rem;
+            color: var(--text3);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            padding: 40px 48px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+
+        .footer-logo svg {
+            color: var(--primary);
+        }
+
+        footer p {
+            color: var(--text3);
+            font-size: 0.85rem;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            nav {
+                padding: 16px 24px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .hero {
+                padding: 100px 24px 60px;
+            }
+
+            .hero-grid {
+                grid-template-columns: 1fr;
+                gap: 48px;
+            }
+
+            .hero-mockup {
+                order: -1;
+            }
+
+            .stats {
+                padding: 40px 24px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .features {
+                padding: 60px 24px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .requirements {
+                padding: 60px 24px;
+            }
+
+            .req-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .download {
+                padding: 80px 24px;
+            }
+
+            .download-box {
+                flex-direction: column;
+                text-align: left;
+            }
+
+            footer {
+                padding: 32px 24px;
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAV -->
+    <nav>
+        <div class="nav-logo">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none" />
+            </svg>
+            ReusStreamBox
+        </div>
+        <ul class="nav-links">
+            <li><a href="#features">Características</a></li>
+            <li><a href="#requisitos">Requisitos</a></li>
+            <li><a href="#descargar">Descargar</a></li>
+        </ul>
+        <a href="#descargar" class="nav-cta">Descargar gratis</a>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-grid">
+            <div class="hero-content">
+                <div class="hero-badge">
+                    <span></span>
+                    Versión 1.0 disponible
+                </div>
+                <h1>Tu IPTV.<br>Sin límites.<br><span class="accent">Sin suscripción.</span></h1>
+                <p>ReusStreamBox es un reproductor IPTV de escritorio para Windows. Carga tu lista M3U y disfruta de
+                    miles
+                    de canales en vivo, películas y series organizadas automáticamente.</p>
+                <div class="hero-btns">
+                    <a href="#descargar" class="btn-primary">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        Descargar para Windows
+                    </a>
+                    <a href="#features" class="btn-secondary">
+                        Ver características →
+                    </a>
+                </div>
+                <div class="hero-note">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                        <path
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    100% gratuito · Sin anuncios · Sin cuenta requerida
+                </div>
+            </div>
+            <div class="hero-mockup">
+                <div class="mockup-window"
+                    style="background: #000; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; box-shadow: 0 40px 120px rgba(0,0,0,1), 0 0 0 1px rgba(255,255,255,0.05);">
+                    <img src="screenshot.png" alt="StreamBox Player Interface"
+                        style="display: block; width: 100%; aspect-ratio: 16/8.2; object-fit: cover; object-position: top; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;" />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats">
+        <div class="stats-grid">
+            <div>
+                <div class="stat-num">M3U</div>
+                <div class="stat-label">Compatible con listas estándar</div>
+            </div>
+            <div>
+                <div class="stat-num">HD</div>
+                <div class="stat-label">Reproducción hasta 4K</div>
+            </div>
+            <div>
+                <div class="stat-num">HLS</div>
+                <div class="stat-label">Soporte HLS + MPEG-TS</div>
+            </div>
+            <div>
+                <div class="stat-num">0$</div>
+                <div class="stat-label">Completamente gratuito</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="features" id="features">
+        <div class="section-header">
+            <div class="section-tag">Características</div>
+            <h2 class="section-title">Todo lo que necesitas</h2>
+            <p class="section-sub">Diseñado para la mejor experiencia de visualización de IPTV en escritorio.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="2" y="3" width="20" height="14" rx="2" />
+                        <path d="M8 21h8M12 17v4" />
+                    </svg>
+                </div>
+                <h3>Canales en vivo</h3>
+                <p>Mira canales de TV en vivo de todo el mundo. Soporte completo para streams HLS y MPEG-TS.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="2" y="2" width="20" height="20" rx="2" />
+                        <path d="M10 8l6 4-6 4V8z" fill="currentColor" stroke="none" />
+                    </svg>
+                </div>
+                <h3>Películas y VOD</h3>
+                <p>Reproduce contenido bajo demanda con barra de progreso, avance y retroceso preciso.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M4 6h16M4 12h16M4 18h7" />
+                    </svg>
+                </div>
+                <h3>Series agrupadas</h3>
+                <p>Las series se agrupan automáticamente por temporadas y episodios. Sin configuración manual.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="M21 21l-4.35-4.35" />
+                    </svg>
+                </div>
+                <h3>Búsqueda instantánea</h3>
+                <p>Encuentra cualquier canal, película o serie en segundos con búsqueda en tiempo real.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M9 18V5l12-2v13" />
+                        <circle cx="6" cy="18" r="3" />
+                        <circle cx="18" cy="16" r="3" />
+                    </svg>
+                </div>
+                <h3>Múltiples pistas de audio</h3>
+                <p>Cambia entre idiomas de audio disponibles: español, inglés, y más, sin interrumpir la reproducción.
+                </p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path
+                            d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                    </svg>
+                </div>
+                <h3>Múltiples listas M3U</h3>
+                <p>Gestiona varias listas de reproducción. Importa desde URL o archivo local, actualiza con un clic.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- REQUIREMENTS -->
+    <section class="requirements" id="requisitos">
+        <div class="section-header">
+            <div class="section-tag">Requisitos</div>
+            <h2 class="section-title">¿Qué necesito para usarlo?</h2>
+        </div>
+        <div class="req-grid">
+            <div class="req-box">
+                <h3>
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="2" y="3" width="20" height="14" rx="2" />
+                        <path d="M8 21h8M12 17v4" />
+                    </svg>
+                    Requisitos del sistema
+                </h3>
+                <ul>
+                    <li>Windows 10 o superior (64-bit)</li>
+                    <li>4 GB de RAM mínimo (8 GB recomendado)</li>
+                    <li>Conexión a Internet estable</li>
+                    <li>100 MB de espacio en disco</li>
+                </ul>
+            </div>
+            <div class="req-box">
+                <h3>
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path
+                            d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" />
+                    </svg>
+                    ¿Necesito VLC?
+                </h3>
+                <ul>
+                    <li>No es necesario para reproducción básica</li>
+                    <li>VLC solo se usa para cambiar pistas de audio</li>
+                    <li>Si quieres cambiar idioma de audio, instala VLC gratis desde videolan.org</li>
+                    <li>La mayoría de canales y películas funcionan sin VLC</li>
+                </ul>
+            </div>
+        </div>
+        <div class="req-note">
+            <strong>¿Tienes tu propia lista M3U?</strong> ReusStreamBox no incluye canales ni contenido. Necesitas una
+            suscripción IPTV o una lista M3U propia para usarlo. El reproductor es solo la herramienta — el contenido es
+            tuyo.
+        </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="download" id="descargar">
+        <div class="download-inner">
+            <div class="section-tag">Descarga</div>
+            <h2>Empieza a ver ahora</h2>
+            <p>Descarga ReusStreamBox gratis para Windows. Instalación en menos de 1 minuto.</p>
+
+            <div class="download-box">
+                <div class="download-info">
+                    <h4>ReusStreamBox para Windows</h4>
+                    <p>Instalador · electron-builder · NSIS</p>
+                    <div class="tags">
+                        <span class="tag win">Windows 10/11</span>
+                        <span class="tag free">Gratis</span>
+                        <span class="tag v">v1.0.0</span>
+                    </div>
+                </div>
+                <a href="https://github.com/reus123asd/reus-stream-box-app./releases/download/v1.0.0/ReusStreamBox.Setup.1.0.0.exe"
+                    class="download-btn-large" id="downloadBtn">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"
+                        viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Descargar .exe
+                </a>
+            </div>
+
+            <div class="download-box" style="opacity: 0.6; border-style: dashed;">
+                <div class="download-info">
+                    <h4>ReusStreamBox para Móvil</h4>
+                    <p>Versión nativa para celulares en desarrollo</p>
+                    <div class="tags">
+                        <span class="tag" style="background: rgba(255,255,255,0.1); color: #ccc;">Android / iOS</span>
+                        <span class="tag" style="background: rgba(255,255,255,0.1); color: #ccc;">Próximamente</span>
+                    </div>
+                </div>
+                <button class="download-btn-large"
+                    style="background: transparent; border: 1px solid var(--border); color: var(--text3); cursor: not-allowed;"
+                    title="Aún en desarrollo" disabled>
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    Próximamente
+                </button>
+            </div>
+            <p class="download-disclaimer">Al descargar aceptas que esta es una herramienta de reproducción. El usuario
+                es responsable del contenido que reproduce.</p>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-logo">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M5 3l14 9-14 9V3z" />
+            </svg>
+            StreamBox
+        </div>
+        <p>© 2025 ReusStreamBox · Reproductor IPTV de escritorio</p>
+        <p style="color:var(--text3); font-size:0.8rem;">Hecho con ❤️ para la comunidad IPTV</p>
+    </footer>
+
+    <script>
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', e => {
+                const target = document.querySelector(a.getAttribute('href'));
+                if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            });
+        });
+
+        // Nav background on scroll
+        const nav = document.querySelector('nav');
+        window.addEventListener('scroll', () => {
+            nav.style.background = window.scrollY > 50
+                ? 'rgba(5, 10, 21,0.98)'
+                : 'rgba(5, 10, 21,0.85)';
+        });
+
+        // Download button — update href when you have a release URL
+        // document.getElementById('downloadBtn').href = 'https://github.com/TU_USUARIO/iptv-player/releases/latest/download/StreamBox-Setup.exe';
+    </script>
+</body>
+
+</html>
